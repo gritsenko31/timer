@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Секундомер и Таймер</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      text-align: center;
+      padding: 30px;
+    }
+    h1 { margin-bottom: 10px; }
+    .block {
+      background: #1e293b;
+      padding: 20px;
+      margin: 20px auto;
+      border-radius: 12px;
+      max-width: 400px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.4);
+    }
+    .time {
+      font-size: 2em;
+      margin: 15px 0;
+    }
+    button {
+      margin: 5px;
+      padding: 10px 18px;
+      border: none;
+      border-radius: 8px;
+      background: #3b82f6;
+      color: #fff;
+      font-size: 1em;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    button:hover { background: #2563eb; }
+    input {
+      width: 60px;
+      padding: 5px;
+      font-size: 1em;
+      border-radius: 6px;
+      border: none;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Секундомер и Таймер</h1>
+
+  <!-- Секундомер -->
+  <div class="block">
+    <h2>⏱ Секундомер</h2>
+    <div id="stopwatch" class="time">00:00:00</div>
+    <button onclick="startStopwatch()">Старт</button>
+    <button onclick="stopStopwatch()">Стоп</button>
+    <button onclick="resetStopwatch()">Сброс</button>
+  </div>
+
+  <!-- Таймер -->
+  <div class="block">
+    <h2>⏲ Таймер</h2>
+    <div>
+      Мин: <input type="number" id="minutes" value="0" min="0">
+      Сек: <input type="number" id="seconds" value="30" min="0" max="59">
+    </div>
+    <div id="timer" class="time">00:30</div>
+    <button onclick="startTimer()">Старт</button>
+    <button onclick="stopTimer()">Стоп</button>
+    <button onclick="resetTimer()">Сброс</button>
+  </div>
+
+<script>
+  // --- СЕКУНДОМЕР ---
+  let stopwatchInterval;
+  let stopwatchTime = 0;
+
+  function updateStopwatch() {
+    let hours = Math.floor(stopwatchTime / 3600);
+    let minutes = Math.floor((stopwatchTime % 3600) / 60);
+    let seconds = stopwatchTime % 60;
+    document.getElementById("stopwatch").textContent =
+      `${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`;
+  }
+
+  function startStopwatch() {
+    if (!stopwatchInterval) {
+      stopwatchInterval = setInterval(() => {
+        stopwatchTime++;
+        updateStopwatch();
+      }, 1000);
+    }
+  }
+
+  function stopStopwatch() {
+    clearInterval(stopwatchInterval);
+    stopwatchInterval = null;
+  }
+
+  function resetStopwatch() {
+    stopStopwatch();
+    stopwatchTime = 0;
+    updateStopwatch();
+  }
+
+  // --- ТАЙМЕР ---
+  let timerInterval;
+  let timerTime = 30; // по умолчанию 30 секунд
+
+  function updateTimer() {
+    let minutes = Math.floor(timerTime / 60);
+    let seconds = timerTime % 60;
+    document.getElementById("timer").textContent =
+      `${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`;
+  }
+
+  function playBeep() {
+    let ctx = new (window.AudioContext || window.webkitAudioContext)();
+    let oscillator = ctx.createOscillator();
+    let gainNode = ctx.createGain();
+
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(1000, ctx.currentTime); // 1000 Гц
+    gainNode.gain.setValueAtTime(0.2, ctx.currentTime);
+
+    oscillator.connect(gainNode);
+    gainNode.connect(ctx.destination);
+
+    oscillator.start();
+    oscillator.stop(ctx.currentTime + 0.5); // 0.5 секунды
+  }
+
+  function startTimer() {
+    if (!timerInterval) {
+      let minInput = parseInt(document.getElementById("minutes").value) || 0;
+      let secInput = parseInt(document.getElementById("seconds").value) || 0;
+      timerTime = minInput * 60 + secInput;
+
+      updateTimer();
+      timerInterval = setInterval(() => {
+        if (timerTime > 0) {
+          timerTime--;
+          updateTimer();
+        } else {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          playBeep(); // проигрываем сигнал
+        }
+      }, 1000);
+    }
+  }
+
+  function stopTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+
+  function resetTimer() {
+    stopTimer();
+    let minInput = parseInt(document.getElementById("minutes").value) || 0;
+    let secInput = parseInt(document.getElementById("seconds").value) || 0;
+    timerTime = minInput * 60 + secInput;
+    updateTimer();
+  }
+
+  // начальное обновление
+  updateStopwatch();
+  updateTimer();
+</script>
+
+</body>
+</html>
